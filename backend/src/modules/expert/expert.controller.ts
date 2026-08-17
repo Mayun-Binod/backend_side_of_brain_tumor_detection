@@ -12,16 +12,24 @@ import {
   Query,
   Request,
   Res,
+  UseInterceptors,
+  UploadedFile,
+  UploadedFiles,
 } from '@nestjs/common';
+import { FileInterceptor, AnyFilesInterceptor } from '@nestjs/platform-express';
 import { Request as ExpressRequest, Response } from 'express';
 import { ResponseHelper } from 'src/common/helpers/response.helper';
 import { CreateExpertDto } from './dtos/create-expert.dto';
 import { UpdateExpertDto } from './dtos/update-expert.dto';
 import { ExpertService } from './expert.service';
+import { CloudinaryService } from 'src/common/services/cloudinary.service';
 
 @Controller('')
 export class ExpertController {
-  constructor(private readonly expertService: ExpertService) {}
+  constructor(
+    private readonly expertService: ExpertService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) { }
 
   /**
    * Create a new expert
@@ -155,55 +163,6 @@ export class ExpertController {
       HttpStatus.OK,
       `/expert/${id}`,
       'DELETE',
-    );
-    return res.status(response.statusCode).json(response);
-  }
-
-  /**
-   * Get current expert profile
-   * @param req - Request object containing expert ID from JWT
-   * @param res - Response object
-   * @returns Current expert profile
-   */
-  @Get('expert/profile')
-  async getProfile(
-    @Request() req: ExpressRequest & { user: { id: string } },
-    @Res() res: Response,
-  ) {
-    const expert = await this.expertService.findById(req.user.id);
-    const response = ResponseHelper.success(
-      expert,
-      'Profile retrieved successfully',
-      HttpStatus.OK,
-      '/expert/profile',
-      'GET',
-    );
-    return res.status(response.statusCode).json(response);
-  }
-
-  /**
-   * Update current expert profile
-   * @param req - Request object containing expert ID from JWT
-   * @param updateData - Update data
-   * @param res - Response object
-   * @returns Updated expert profile
-   */
-  @Put('expert/profile')
-  async updateProfile(
-    @Request() req: ExpressRequest & { user: { id: string } },
-    @Body() updateData: UpdateExpertDto,
-    @Res() res: Response,
-  ) {
-    const expert = await this.expertService.updateExpert(
-      req.user.id,
-      updateData,
-    );
-    const response = ResponseHelper.success(
-      expert,
-      'Profile updated successfully',
-      HttpStatus.OK,
-      '/expert/profile',
-      'PUT',
     );
     return res.status(response.statusCode).json(response);
   }

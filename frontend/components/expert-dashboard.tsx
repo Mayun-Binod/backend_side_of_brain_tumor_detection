@@ -81,10 +81,8 @@ export default function ExpertDashboard() {
     return null
   }
 
-  // Helper to run an async API action and on 401/403 attempt re-initializing auth once and retry.
   const requestWithAuthRetry = async (action: () => Promise<any>) => {
     try {
-      // Log the token being used for debugging (do not expose full token in production)
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
       console.debug('[expert-dashboard] requestWithAuthRetry: token present?', !!token)
       return await action()
@@ -97,7 +95,7 @@ export default function ExpertDashboard() {
         } catch (initErr) {
           console.warn('[expert-dashboard] initializeAuth failed during retry', initErr)
         }
-        // retry once
+       
         try {
           const tokenAfter = typeof window !== 'undefined' ? localStorage.getItem('token') : null
           console.debug('[expert-dashboard] retrying action, token present?', !!tokenAfter)

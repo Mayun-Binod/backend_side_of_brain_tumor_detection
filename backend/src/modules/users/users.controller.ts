@@ -23,6 +23,8 @@ import { ResponseHelper } from 'src/common/helpers/response.helper';
 import { UpdateUserDto } from './dtos/update-user.dto';
 import { UsersService } from './users.service';
 import { CloudinaryService } from 'src/common/services/cloudinary.service';
+import { ExpertService } from '../expert/expert.service';
+import { UpdateExpertDto } from '../expert/dtos/update-expert.dto';
 
 /**
  * Users Controller
@@ -34,7 +36,8 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly cloudinaryService: CloudinaryService,
-  ) {}
+    private readonly expertService: ExpertService,
+  ) { }
 
   /**
    * Get all users with pagination
@@ -143,11 +146,12 @@ export class UsersController {
    */
   @Get('profile')
   async getProfile(
-    @Request() req: ExpressRequest & { user?: { id: string }; body?: any },
+    @Request() req: ExpressRequest & { user?: any; body?: any },
     @Res() res: Response,
   ) {
     const anyReq = req as any;
-    const userId = (req.user && (req.user as any).id) || anyReq.query?.id || anyReq.body?.id;
+    const authenticatedUser = req.user;
+    const userId = (authenticatedUser && authenticatedUser.id) || anyReq.query?.id || anyReq.body?.id;
 
     if (!userId) {
       const response = ResponseHelper.error(
@@ -160,20 +164,55 @@ export class UsersController {
       return res.status(response.statusCode).json(response);
     }
 
-    const user = await this.usersService.findById(userId);
+    try {
+      let entity: any;
 
-    // Remove password from response
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, ...userWithoutPassword } = user;
+      // Detect if this is an expert
+      const isExpert = authenticatedUser && ('specialization' in authenticatedUser);
 
-    const response = ResponseHelper.success(
-      userWithoutPassword,
-      'Profile retrieved successfully',
-      HttpStatus.OK,
-      '/profile',
-      'GET',
-    );
-    return res.status(response.statusCode).json(response);
+      // If we can determine the type from JWT, use the appropriate service
+      if (authenticatedUser) {
+        if (isExpert) {
+          entity = await this.expertService.findById(userId);
+        } else {
+          entity = await this.usersService.findById(userId);
+        }
+      } else {
+        // When ID comes from body/query without JWT, try both services
+        try {
+          entity = await this.usersService.findById(userId);
+        } catch (userError) {
+          // If user not found, try expert service
+          try {
+            entity = await this.expertService.findById(userId);
+          } catch (expertError) {
+            throw new Error('User or expert not found');
+          }
+        }
+      }
+
+      // Remove password from response
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...entityWithoutPassword } = entity;
+
+      const response = ResponseHelper.success(
+        entityWithoutPassword,
+        'Profile retrieved successfully',
+        HttpStatus.OK,
+        '/profile',
+        'GET',
+      );
+      return res.status(response.statusCode).json(response);
+    } catch (error) {
+      const response = ResponseHelper.error(
+        'User not found',
+        error instanceof Error ? error.message : 'User or expert does not exist',
+        HttpStatus.NOT_FOUND,
+        '/profile',
+        'GET',
+      );
+      return res.status(response.statusCode).json(response);
+    }
   }
 
   /**
@@ -185,12 +224,13 @@ export class UsersController {
    */
   @Put('profile')
   async updateProfile(
-    @Request() req: ExpressRequest & { user?: { id: string }; body?: any },
-    @Body() updateData: UpdateUserDto,
+    @Request() req: ExpressRequest & { user?: any; body?: any },
+    @Body() updateData: UpdateUserDto | UpdateExpertDto,
     @Res() res: Response,
   ) {
     const anyReq = req as any;
-    const userId = (req.user && (req.user as any).id) || anyReq.body?.id || anyReq.query?.id;
+    const authenticatedUser = req.user;
+    const userId = (authenticatedUser && authenticatedUser.id) || anyReq.body?.id || anyReq.query?.id;
 
     if (!userId) {
       const response = ResponseHelper.error(
@@ -203,20 +243,77 @@ export class UsersController {
       return res.status(response.statusCode).json(response);
     }
 
-    const user = await this.usersService.updateUser(userId, updateData);
+    try {
+      let updatedEntity: any;
 
-    // Remove password from response
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, ...userWithoutPassword } = user;
+      // Remove id from updateData as it shouldn't be updated
+      const { id, ...cleanUpdateData } = updateData as any;
 
-    const response = ResponseHelper.success(
-      userWithoutPassword,
-      'Profile updated successfully',
-      HttpStatus.OK,
-      '/profile',
-      'PUT',
-    );
-    return res.status(response.statusCode).json(response);
+      // Detect if this is an expert
+      const isExpert = authenticatedUser && ('specialization' in authenticatedUser);
+
+      // Helper to filter data for experts
+      const filterExpertData = (data: any) => {
+        const allowedFields = [
+          'name', 'email', 'password', 'phone', 'hospital_name',
+          'specialization', 'avatar_url', 'qualification_docs',
+          'is_verified', 'is_active'
+        ];
+        const filtered: any = {};
+        Object.keys(data).forEach(key => {
+          if (allowedFields.includes(key)) {
+            filtered[key] = data[key];
+          }
+        });
+        return filtered;
+      };
+
+      // If we can determine the type from JWT, use the appropriate service
+      if (authenticatedUser) {
+        if (isExpert) {
+          const expertData = filterExpertData(cleanUpdateData);
+          updatedEntity = await this.expertService.updateExpert(userId, expertData as UpdateExpertDto);
+        } else {
+          updatedEntity = await this.usersService.updateUser(userId, cleanUpdateData as UpdateUserDto);
+        }
+      } else {
+        // When ID comes from body/query without JWT, try both services
+        try {
+          updatedEntity = await this.usersService.updateUser(userId, cleanUpdateData as UpdateUserDto);
+        } catch (userError) {
+          // If user not found, try expert service
+          try {
+            const expertData = filterExpertData(cleanUpdateData);
+            updatedEntity = await this.expertService.updateExpert(userId, expertData as UpdateExpertDto);
+          } catch (expertError) {
+            throw new Error('User or expert not found');
+          }
+        }
+      }
+
+      // Remove password from response
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...entityWithoutPassword } = updatedEntity;
+
+      const response = ResponseHelper.success(
+        entityWithoutPassword,
+        'Profile updated successfully',
+        HttpStatus.OK,
+        '/profile',
+        'PUT',
+      );
+      return res.status(response.statusCode).json(response);
+    } catch (error) {
+      console.log('[Profile Update] Final error:', error);
+      const response = ResponseHelper.error(
+        'User not found',
+        error instanceof Error ? error.message : 'User or expert does not exist',
+        HttpStatus.NOT_FOUND,
+        '/profile',
+        'PUT',
+      );
+      return res.status(response.statusCode).json(response);
+    }
   }
 
   /**
@@ -226,7 +323,7 @@ export class UsersController {
   @Post('profile/avatar')
   @UseInterceptors(AnyFilesInterceptor())
   async uploadAvatar(
-    @Request() req: ExpressRequest & { user?: { id: string }; body?: any },
+    @Request() req: ExpressRequest & { user?: any; body?: any },
     @UploadedFiles() files: Express.Multer.File[],
     @Res() res: Response,
   ) {
@@ -259,7 +356,8 @@ export class UsersController {
 
     // Determine user id: prefer authenticated user, fall back to body.id or query.id
     const anyReq = req as any;
-    const userId = (req.user && (req.user as any).id) || anyReq.body?.id || anyReq.query?.id;
+    const authenticatedUser = req.user;
+    const userId = (authenticatedUser && authenticatedUser.id) || anyReq.body?.id || anyReq.query?.id;
 
     if (!userId) {
       const response = ResponseHelper.error(
@@ -272,27 +370,70 @@ export class UsersController {
       return res.status(response.statusCode).json(response);
     }
 
+    // Detect if this is an expert based on the presence of 'specialization' field
+    // This only works when we have authenticatedUser from JWT
+    let isExpert = authenticatedUser && ('specialization' in authenticatedUser);
+
     // Upload file buffer to cloudinary
     const url = await this.cloudinaryService.uploadImageBuffer(file, {
       folder: 'avatars',
     });
 
-    // Update user's avatar_url
-    const user = await this.usersService.updateUser(userId, {
-      avatar_url: url,
-    } as UpdateUserDto);
+    try {
+      let updatedEntity: any;
 
-    // Remove password from response
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, ...userWithoutPassword } = user;
+      // If we can determine the type from JWT, use the appropriate service
+      if (authenticatedUser) {
+        if (isExpert) {
+          updatedEntity = await this.expertService.updateExpert(userId, {
+            avatar_url: url,
+          } as UpdateExpertDto);
+        } else {
+          updatedEntity = await this.usersService.updateUser(userId, {
+            avatar_url: url,
+          } as UpdateUserDto);
+        }
+      } else {
+        // When ID comes from body/query without JWT, try both services
+        // Try user service first
+        try {
+          updatedEntity = await this.usersService.updateUser(userId, {
+            avatar_url: url,
+          } as UpdateUserDto);
+        } catch (userError) {
+          // If user not found, try expert service
+          try {
+            updatedEntity = await this.expertService.updateExpert(userId, {
+              avatar_url: url,
+            } as UpdateExpertDto);
+          } catch (expertError) {
+            // Neither service found the ID
+            throw new Error('User or expert not found');
+          }
+        }
+      }
 
-    const response = ResponseHelper.success(
-      userWithoutPassword,
-      'Avatar uploaded successfully',
-      HttpStatus.OK,
-      '/profile/avatar',
-      'POST',
-    );
-    return res.status(response.statusCode).json(response);
+      // Remove password from response
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...entityWithoutPassword } = updatedEntity;
+
+      const response = ResponseHelper.success(
+        entityWithoutPassword,
+        'Avatar uploaded successfully',
+        HttpStatus.OK,
+        '/profile/avatar',
+        'POST',
+      );
+      return res.status(response.statusCode).json(response);
+    } catch (error) {
+      const response = ResponseHelper.error(
+        'User not found',
+        error instanceof Error ? error.message : 'User or expert does not exist',
+        HttpStatus.NOT_FOUND,
+        '/profile/avatar',
+        'POST',
+      );
+      return res.status(response.statusCode).json(response);
+    }
   }
 }

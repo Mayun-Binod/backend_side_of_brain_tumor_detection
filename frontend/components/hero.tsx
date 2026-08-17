@@ -36,17 +36,17 @@ export default function Hero() {
   }
 
   const floatingCards = [
-    { icon: Brain, label: "AI Powered", color: "from-blue-500/20 to-cyan-500/20" },
-    { icon: Zap, label: "Real-time", color: "from-purple-500/20 to-pink-500/20" },
-    { icon: Shield, label: "Secure", color: "from-green-500/20 to-emerald-500/20" },
+    { icon: Brain, label: "AI Powered", color: "from-red-600/20 to-pink-600/20" },
+    { icon: Zap, label: "Real-time", color: "from-orange-500/20 to-red-500/20" },
+    { icon: Shield, label: "Secure", color: "from-pink-700/20 to-red-700/20" },
   ]
 
   return (
-    <section className="min-h-screen flex items-center justify-center pt-20 px-4 bg-gradient-to-b from-background via-background to-accent/5 relative overflow-hidden">
+    <section className="min-h-screen flex items-center justify-center pt-20 px-4 bg-gradient-to-b from-background via-background to-red-600/5 relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-20 left-10 w-72 h-72 bg-red-600/10 rounded-full blur-3xl animate-pulse"></div>
         <div
-          className="absolute bottom-20 right-10 w-72 h-72 bg-accent/10 rounded-full blur-3xl animate-pulse"
+          className="absolute bottom-20 right-10 w-72 h-72 bg-pink-500/10 rounded-full blur-3xl animate-pulse"
           style={{ animationDelay: "1s" }}
         ></div>
       </div>
@@ -58,10 +58,10 @@ export default function Hero() {
         className="max-w-6xl mx-auto w-full relative z-10"
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center mb-16">
-          {/* Left Column - Text Content */}
+          
           <div>
             <motion.div variants={itemVariants} className="mb-6">
-              <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
+              <span className="inline-block px-4 py-2 rounded-full bg-red-600/10 text-red-600 text-sm font-medium">
                 Advanced AI Technology
               </span>
             </motion.div>
@@ -71,7 +71,7 @@ export default function Hero() {
               className="text-5xl md:text-6xl font-bold text-foreground mb-6 leading-tight"
             >
               Detect Brain Tumors with{" "}
-              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-red-600 to-pink-500 bg-clip-text text-transparent">
                 Precision AI
               </span>
             </motion.h1>
@@ -82,11 +82,11 @@ export default function Hero() {
             </motion.p>
 
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 mb-12">
-              <button className="px-8 py-3 rounded-full bg-primary text-white font-medium hover:bg-primary/90 transition flex items-center justify-center gap-2 group">
+              <button className="px-8 py-3 rounded-full bg-red-600 text-white font-medium hover:bg-red-700 transition flex items-center justify-center gap-2 group">
                 Start Detection
                 <ArrowRight size={20} className="group-hover:translate-x-1 transition" />
               </button>
-              <button className="px-8 py-3 rounded-full border border-border text-foreground font-medium hover:bg-accent transition">
+              <button className="px-8 py-3 rounded-full border border-border text-foreground font-medium hover:bg-pink-500/10 transition">
                 Learn More
               </button>
             </motion.div>
@@ -97,9 +97,9 @@ export default function Hero() {
                 return (
                   <div
                     key={index}
-                    className={`p-4 rounded-xl bg-gradient-to-br ${card.color} border border-primary/10 backdrop-blur-sm`}
+                    className={`p-4 rounded-xl bg-gradient-to-br ${card.color} border border-red-600/10 backdrop-blur-sm`}
                   >
-                    <Icon className="text-primary mb-2" size={20} />
+                    <Icon className="text-red-600 mb-2" size={20} />
                     <p className="text-xs font-medium text-foreground">{card.label}</p>
                   </div>
                 )
@@ -107,14 +107,14 @@ export default function Hero() {
             </motion.div>
           </div>
 
-          {/* Right Column - Brain Scan Visualization */}
+          
           <motion.div variants={imageVariants} className="relative flex items-center justify-center">
             <div className="relative w-full max-w-md">
-              {/* Glow background effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-accent/20 rounded-3xl blur-3xl"></div>
+              
+              <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 to-pink-500/20 rounded-3xl blur-3xl"></div>
 
-              {/* Brain scan image container */}
-              <div className="relative bg-gradient-to-br from-primary/10 to-accent/10 rounded-3xl p-8 border border-primary/20 backdrop-blur-sm">
+              
+              <div className="relative bg-gradient-to-br from-red-600/10 to-pink-500/10 rounded-3xl p-8 border border-red-600/20 backdrop-blur-sm">
                 <Image
                   src="/brain-scan-mri-medical-imaging-tumor-detection.jpg"
                   alt="Brain MRI Scan"
@@ -127,14 +127,14 @@ export default function Hero() {
                 <motion.div
                   animate={{ opacity: [0.5, 1, 0.5] }}
                   transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
-                  className="absolute top-4 right-4 flex items-center gap-2 bg-primary/80 px-3 py-1 rounded-full text-white text-xs font-medium backdrop-blur-sm"
+                  className="absolute top-4 right-4 flex items-center gap-2 bg-red-600/80 px-3 py-1 rounded-full text-white text-xs font-medium backdrop-blur-sm"
                 >
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
                   Scanning
                 </motion.div>
 
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-primary/40 rounded-tl-2xl"></div>
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-accent/40 rounded-br-2xl"></div>
+                <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-red-600/40 rounded-tl-2xl"></div>
+                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-pink-500/40 rounded-br-2xl"></div>
               </div>
 
               <motion.div
@@ -143,7 +143,7 @@ export default function Hero() {
                 className="absolute -bottom-6 -left-6 bg-white dark:bg-slate-900 rounded-xl p-4 shadow-lg border border-border"
               >
                 <div className="flex items-center gap-2">
-                  <Activity className="text-primary" size={20} />
+                  <Activity className="text-red-600" size={20} />
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">Detection Rate</p>
                     <p className="text-lg font-bold text-foreground">98.5%</p>
@@ -154,18 +154,18 @@ export default function Hero() {
           </motion.div>
         </div>
 
-        {/* Stats */}
-        <motion.div variants={itemVariants} className="grid grid-cols-3 gap-4 pt-16 border-t border-border">
+        
+        <motion.div variants={itemVariants} className="grid grid-cols-3 gap-4 pt-16 border-t border-red-600/10">
           <div>
-            <div className="text-3xl font-bold text-primary">98.5%</div>
+            <div className="text-3xl font-bold text-red-600">98.5%</div>
             <div className="text-sm text-muted-foreground">Accuracy Rate</div>
           </div>
           <div>
-            <div className="text-3xl font-bold text-primary">10K+</div>
+            <div className="text-3xl font-bold text-red-600">10K+</div>
             <div className="text-sm text-muted-foreground">Scans Analyzed</div>
           </div>
           <div>
-            <div className="text-3xl font-bold text-primary">50+</div>
+            <div className="text-3xl font-bold text-red-600">50+</div>
             <div className="text-sm text-muted-foreground">Hospitals</div>
           </div>
         </motion.div>

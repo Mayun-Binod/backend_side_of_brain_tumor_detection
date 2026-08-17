@@ -23,7 +23,7 @@ import { RegisterDto } from './dtos/register.dto';
  */
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   /**
    * Register a new user with email and password
@@ -306,6 +306,58 @@ export class AuthController {
   }
 
   /**
+   * Get current authenticated user information
+   * @param req - Request object containing authenticated user
+   * @returns Current user data
+   */
+  @Get('me')
+  @UseGuards(AuthGuard('jwt'))
+  async getMe(@Req() req: Request) {
+    try {
+      const user = (req as any).user;
+
+      if (!user) {
+        throw new HttpException(
+          ResponseHelper.error(
+            'User not found',
+            'Authentication failed',
+            HttpStatus.UNAUTHORIZED,
+            req.url,
+            req.method,
+          ),
+          HttpStatus.UNAUTHORIZED,
+        );
+      }
+
+      // Remove sensitive fields
+      const { password, ...userWithoutPassword } = user as any;
+
+      return ResponseHelper.success(
+        userWithoutPassword,
+        'User retrieved successfully',
+        HttpStatus.OK,
+        req.url,
+        req.method,
+      );
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        ResponseHelper.error(
+          'Failed to retrieve user',
+          'Internal server error',
+          HttpStatus.INTERNAL_SERVER_ERROR,
+          req.url,
+          req.method,
+        ),
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
    * Initiate Google OAuth login
    * @returns Redirects to Google OAuth
    */
@@ -334,7 +386,7 @@ export class AuthController {
       });
 
       // Fetch full user record (excluding password) to return all attributes
-  const fullUser = await this.authService.getFullUserById(String(user.id));
+      const fullUser = await this.authService.getFullUserById(String(user.id));
 
       return ResponseHelper.success(
         {
